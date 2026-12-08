@@ -1,0 +1,17 @@
+spring:
+  jpa:
+    properties:
+      hibernate:
+        format_sql: true
+    show-sql: false
+
+app:
+  seed:
+    enabled: true
+  mail:
+    enabled: false
+
+logging:
+  level:
+    com.slms: DEBUG
+    org.hibernate.SQL: DEBUG

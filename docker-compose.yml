@@ -1,0 +1,56 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: slms-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: slms
+      MYSQL_USER: slms
+      MYSQL_PASSWORD: ${DB_PASSWORD:-slms}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    container_name: slms-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:mysql://mysql:3306/slms?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8
+      DB_USER: slms
+      DB_PASSWORD: ${DB_PASSWORD:-slms}
+      JWT_SECRET: ${JWT_SECRET:-change-me-dev-secret-change-me-dev-secret-0123456789}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      SEED_DATA: ${SEED_DATA:-true}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./frontend
+    container_name: slms-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      # Rendered into nginx.conf.template at container start.
+      BACKEND_UPSTREAM: backend:8080
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql-data:

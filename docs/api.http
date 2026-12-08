@@ -1,0 +1,326 @@
+### Smart Library Management System - API collection
+### Works with VS Code "REST Client" or IntelliJ HTTP client.
+### Run the stack first (docker compose up, or the h2 profile), then execute top to bottom.
+
+@baseUrl = http://localhost:8080/api/v1
+@studentEmail = aarav.mehta@student.slms.local
+@librarianEmail = librarian@slms.local
+@adminEmail = admin@slms.local
+@password = password123
+
+### Register a new student (creates a PENDING membership)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test Student",
+  "email": "test.student@student.slms.local",
+  "password": "password123",
+  "rollNumber": "2026CSE999",
+  "department": "Computer Science",
+  "studyYear": 1,
+  "tier": "UG"
+}
+
+### Login as student
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{studentEmail}}",
+  "password": "{{password}}"
+}
+
+> {% client.global.set("studentToken", response.body.accessToken); client.global.set("refreshToken", response.body.refreshToken); %}
+
+### Current user
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{studentToken}}
+
+### Refresh the access token
+POST {{baseUrl}}/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Public smart search - natural language
+GET {{baseUrl}}/books/search?q=easy book on operating systems for beginners&size=5
+
+### Catalogue with filters
+GET {{baseUrl}}/books?categoryId=1&availableOnly=true&sort=rating&page=0&size=12
+
+### Book detail and copies
+GET {{baseUrl}}/books/1
+###
+GET {{baseUrl}}/books/1/copies
+
+### ISBN metadata lookup (Open Library; degrades gracefully offline)
+GET {{baseUrl}}/books/isbn/9780131103627
+
+### Categories
+GET {{baseUrl}}/categories
+
+### Login as librarian
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{librarianEmail}}",
+  "password": "{{password}}"
+}
+
+> {% client.global.set("librarianToken", response.body.accessToken); %}
+
+### Create a title (librarian)
+POST {{baseUrl}}/books
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "title": "Refactoring",
+  "authors": "Martin Fowler",
+  "isbn13": "9780134757599",
+  "publisher": "Addison-Wesley",
+  "publishYear": 2018,
+  "language": "English",
+  "pages": 448,
+  "categoryId": 1,
+  "description": "Improving the design of existing code.",
+  "tags": "refactoring, software, design, patterns"
+}
+
+### Add a physical copy
+POST {{baseUrl}}/books/1/copies
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "accessionNo": "SLMS-9001",
+  "shelf": "CS-A01",
+  "condition": "GOOD"
+}
+
+### Members (paged, searchable)
+GET {{baseUrl}}/members?q=aarav&size=10
+Authorization: Bearer {{librarianToken}}
+
+### Pending approvals
+GET {{baseUrl}}/members/pending
+Authorization: Bearer {{librarianToken}}
+
+### Approve a member
+PUT {{baseUrl}}/members/1/approve
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "membershipExpiry": "2027-12-31"
+}
+
+### Issue a copy to a member
+POST {{baseUrl}}/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "copyId": 3
+}
+
+### Issue by scanned accession number instead of copyId
+POST {{baseUrl}}/loans
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "memberId": 1,
+  "accessionNo": "SLMS:COPY:SLMS-1002"
+}
+
+### Return a copy
+PUT {{baseUrl}}/loans/1/return
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "condition": "GOOD"
+}
+
+### Renew a loan
+PUT {{baseUrl}}/loans/1/renew
+Authorization: Bearer {{studentToken}}
+
+### Loans with filters
+GET {{baseUrl}}/loans?status=ACTIVE&page=0&size=20
+Authorization: Bearer {{librarianToken}}
+
+### Overdue loans
+GET {{baseUrl}}/loans/overdue
+Authorization: Bearer {{librarianToken}}
+
+### At-risk loans (worst first)
+GET {{baseUrl}}/loans/at-risk?limit=10
+Authorization: Bearer {{librarianToken}}
+
+### My loans
+GET {{baseUrl}}/loans/me
+Authorization: Bearer {{studentToken}}
+
+### Join a waitlist (title must have no available copies)
+POST {{baseUrl}}/reservations
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "bookId": 1
+}
+
+### My reservations with queue positions
+GET {{baseUrl}}/reservations/me
+Authorization: Bearer {{studentToken}}
+
+### Reservation queue for a title (staff)
+GET {{baseUrl}}/reservations/book/1
+Authorization: Bearer {{librarianToken}}
+
+### Cancel a reservation
+DELETE {{baseUrl}}/reservations/1
+Authorization: Bearer {{studentToken}}
+
+### My fines
+GET {{baseUrl}}/fines/me
+Authorization: Bearer {{studentToken}}
+
+### My fine summary and borrowing block state
+GET {{baseUrl}}/fines/me/summary
+Authorization: Bearer {{studentToken}}
+
+### All fines (staff)
+GET {{baseUrl}}/fines?status=UNPAID
+Authorization: Bearer {{librarianToken}}
+
+### Settle a fine
+PUT {{baseUrl}}/fines/1/settle
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "method": "UPI"
+}
+
+### Waive a fine (reason required)
+PUT {{baseUrl}}/fines/2/waive
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "note": "Library closed during floods; waiver approved by the head librarian."
+}
+
+### Recommendations with reasons
+GET {{baseUrl}}/recommendations/me
+Authorization: Bearer {{studentToken}}
+
+### Submit a review (only after a returned loan)
+POST {{baseUrl}}/books/1/reviews
+Authorization: Bearer {{studentToken}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "comment": "Exactly the introduction I needed."
+}
+
+### Reviews for a title
+GET {{baseUrl}}/books/1/reviews
+
+### Notifications
+GET {{baseUrl}}/notifications?page=0&size=10
+Authorization: Bearer {{studentToken}}
+
+### Unread count
+GET {{baseUrl}}/notifications/unread-count
+Authorization: Bearer {{studentToken}}
+
+### Mark one notification read
+PUT {{baseUrl}}/notifications/1/read
+Authorization: Bearer {{studentToken}}
+
+### Librarian dashboard
+GET {{baseUrl}}/admin/dashboard
+Authorization: Bearer {{librarianToken}}
+
+### Acquisitions forecast
+GET {{baseUrl}}/admin/reports/acquisitions
+Authorization: Bearer {{librarianToken}}
+
+### CSV reports
+GET {{baseUrl}}/admin/reports/overdue/csv
+Authorization: Bearer {{librarianToken}}
+###
+GET {{baseUrl}}/admin/reports/inventory/csv
+Authorization: Bearer {{librarianToken}}
+###
+GET {{baseUrl}}/admin/reports/members/csv
+Authorization: Bearer {{librarianToken}}
+###
+GET {{baseUrl}}/admin/reports/circulation/csv?month=2026-11
+Authorization: Bearer {{librarianToken}}
+
+### Nudge a member about a risky loan
+POST {{baseUrl}}/admin/loans/1/nudge
+Authorization: Bearer {{librarianToken}}
+Content-Type: application/json
+
+{
+  "message": "Your book is due soon. Please return or renew it."
+}
+
+### Login as admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{password}}"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### System settings (admin)
+GET {{baseUrl}}/admin/settings
+Authorization: Bearer {{adminToken}}
+
+### Change the fine rate at runtime
+PUT {{baseUrl}}/admin/settings/fine.perDay
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "value": "7.50"
+}
+
+### Audit log
+GET {{baseUrl}}/admin/audit?size=30
+Authorization: Bearer {{adminToken}}
+
+### Users and roles
+GET {{baseUrl}}/admin/users?size=20
+Authorization: Bearer {{adminToken}}
+
+### Change a role
+PUT {{baseUrl}}/admin/users/5/role
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "role": "LIBRARIAN"
+}
+
+### QR code for a copy (PNG)
+GET {{baseUrl}}/qr/copy/SLMS-1001
+
+### QR code for a member card (PNG)
+GET {{baseUrl}}/qr/member/2023CSE001
