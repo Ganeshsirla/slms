@@ -102,7 +102,7 @@ Try it in the running app:
 
 | Layer | Choice |
 |---|---|
-| Backend | Java 17, Spring Boot 3.3.5, Spring Web, Spring Security (JWT), Spring Data JPA, Bean Validation, Lombok, Maven |
+| Backend | Java 25, Spring Boot 3.5.16, Spring Web, Spring Security (JWT), Spring Data JPA, Bean Validation, Lombok, Maven |
 | Database | MySQL 8, Flyway migrations (`ddl-auto: none`), H2 profile for zero-setup demos |
 | Frontend | React 18, Vite 5, React Router 6, Axios, Tailwind CSS 3, Recharts |
 | Docs/API | springdoc-openapi (Swagger UI), `.http` collection, Mermaid diagrams |
@@ -133,6 +133,8 @@ To start empty, set `SEED_DATA=false` in `.env` and `docker compose up -d --buil
 ## Running without Docker
 
 Useful for marking, viva demos or a laptop without Docker. Two terminals, no MySQL needed.
+
+The backend requires JDK 25; Docker builds and runs it with Java 25 as well.
 
 **Backend (H2 in-memory profile):**
 
